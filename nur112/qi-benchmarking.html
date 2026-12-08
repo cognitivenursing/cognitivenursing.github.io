@@ -27,8 +27,9 @@
 html{scroll-padding-top:96px}
 body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font);font-size:var(--s4);line-height:1.75;overflow-x:clip;-webkit-font-smoothing:antialiased}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--navy)}
-.wrap{max-width:760px;margin:0 auto;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
-h1,h2,h3{text-wrap:balance;line-height:1.2;margin:0} p{margin:0;max-width:68ch}
+:root{--gut:clamp(20px,7.5vw,144px)}
+.wrap{max-width:none;margin:0 auto;padding-left:max(var(--gut),env(safe-area-inset-left,0px));padding-right:max(var(--gut),env(safe-area-inset-right,0px))}
+h1,h2,h3{text-wrap:balance;line-height:1.2;margin:0} p{margin:0;max-width:80ch}
 strong{font-weight:650}
 .label{font-size:.8rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
@@ -38,9 +39,9 @@ strong{font-weight:650}
 
 <style>
 .mast{background:linear-gradient(160deg,var(--navy) 0%,var(--navy-2) 100%);color:var(--navy-fg)}
-.mast .wrap{max-width:1040px;padding-block:clamp(2rem,5vw,3.25rem);display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(1.5rem,4vw,3rem);align-items:center}
+.mast .wrap{max-width:none;padding-block:clamp(2rem,5vw,3.25rem);display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(1.5rem,4vw,3rem);align-items:center}
 .mast .label{opacity:.75}
-.back{display:inline-block;color:var(--navy-fg);opacity:.8;font-size:.85rem;font-weight:600;text-decoration:none;margin-bottom:.9rem}.back:hover,.back:focus-visible{opacity:1;text-decoration:underline}
+.back{display:block;width:fit-content;color:var(--navy-fg);opacity:.8;font-size:.85rem;font-weight:600;text-decoration:none;margin-bottom:.9rem}.back:hover,.back:focus-visible{opacity:1;text-decoration:underline}
 .mast h1{font-size:var(--s1);font-weight:800;letter-spacing:-.01em;margin-top:.5rem}
 .mast .lede{opacity:.88;margin-top:.75rem;font-size:1.1rem;line-height:1.6}
 .meta{display:flex;flex-wrap:wrap;gap:.4rem .9rem;font-size:var(--s5);opacity:.8;margin-top:1rem}
@@ -76,12 +77,12 @@ strong{font-weight:650}
 
 <style>
 .bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--rule)}
-.bar .wrap{max-width:1040px;display:flex;gap:.25rem;overflow-x:auto;padding-block:.45rem;scrollbar-width:none}
+.bar .wrap{max-width:none;display:flex;gap:.25rem;overflow-x:auto;padding-block:.45rem;scrollbar-width:none}
 .bar a{flex:none;font-size:var(--s5);font-weight:600;color:var(--muted);text-decoration:none;padding:.45rem .75rem;border-radius:999px}
 .bar a:hover,.bar a:focus-visible,.bar a.on{background:var(--concept-bg);color:var(--head);outline:none}
 .prog{height:3px}
 .prog span{display:block;height:100%;width:0;background:var(--accent);transition:width .1s linear}
-.steps{max-width:760px;margin:0 auto;padding:1.25rem max(20px,env(safe-area-inset-left,0px)) 0;display:flex;flex-wrap:wrap;gap:.75rem 1.5rem;align-items:center;justify-content:space-between}
+.steps{max-width:none;margin:0 auto;padding:1.25rem max(var(--gut),env(safe-area-inset-right,0px)) 0 max(var(--gut),env(safe-area-inset-left,0px));display:flex;flex-wrap:wrap;gap:.75rem 1.5rem;align-items:center;justify-content:space-between}
 .stepper{display:flex;flex-wrap:wrap;gap:.35rem;list-style:none;margin:0;padding:0}
 .stepper li{font-size:.82rem;color:var(--muted);padding:.3rem .7rem;border-radius:999px;background:var(--card);border:1px solid var(--rule);white-space:nowrap}
 .stepper li.now{background:var(--head);border-color:var(--head);color:var(--bg);font-weight:700}
@@ -212,6 +213,14 @@ td.r,th.r{text-align:right}
 .meter-l{position:relative;height:1.4rem;font-size:.78rem;color:var(--muted)}
 .meter-l span{position:absolute;top:.2rem;white-space:nowrap}
 @media(max-width:560px){.sliders{grid-template-columns:1fr}.duo{gap:.5rem}}
+@media(min-width:1100px){
+  .calc{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;column-gap:2rem}
+  .calc .duo{grid-column:1}.calc .meterbox{grid-column:1}
+  .calc .sliders{grid-column:2;grid-row:1 / span 2;grid-template-columns:1fr;gap:.6rem}
+  .calc .work{grid-column:1 / -1}
+  .duo-text{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.25rem;align-items:start}
+}
+
 </style>
 <section id="rate">
   <div class="sh"><h2>Count vs. rate: per 1,000 patient days</h2><small>8 min</small></div>
@@ -229,7 +238,7 @@ td.r,th.r{text-align:right}
       <div class="big"><span>Count</span><b id="cCount">4</b><small>falls this month</small></div>
       <div class="big rate"><span>Rate</span><b id="cRate">4.76</b><small id="cVerdict">per 1,000 patient days</small></div>
     </div>
-    <div>
+    <div class="meterbox">
       <div class="meter" aria-hidden="true"><span id="cBar"></span><i id="cMark"></i></div>
       <div class="meter-l" aria-hidden="true"><span style="left:0">0</span><span id="cMarkL">benchmark 3.50</span><span style="right:0">8</span></div>
     </div>
@@ -267,6 +276,7 @@ td.r,th.r{text-align:right}
       <tr><td><strong>Target</strong></td><td>A goal the organization sets</td><td>"Below 3.0 by June"</td></tr>
     </tbody>
   </table></div>
+  <div class="duo-text">
   <div class="co concept">
     <span class="label">Key concept</span>
     <p><strong>"At the benchmark" doesn't mean "good."</strong> A national average can be the average of a lot of mediocre care. A benchmark tells you where you stand, not where to stop.</p>
@@ -275,11 +285,12 @@ td.r,th.r{text-align:right}
     <span class="label">Clinical pearl</span>
     <p>A rate is only as honest as the reporting behind it. If staff don't report falls and near misses, the rate looks better while patients are no safer. Lesson 3 shows how a just culture fixes that.</p>
   </div>
+  </div>
 </section>
 
 <style>
 .chartcard{background:var(--card);border:1px solid var(--rule);border-radius:18px;padding:clamp(1rem,3vw,1.4rem);display:grid;gap:.9rem}
-.fig{position:relative;height:280px}
+.fig{position:relative;height:clamp(280px,32vw,400px)}
 .fig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .seg{display:inline-flex;border:1px solid var(--rule);border-radius:999px;padding:3px;background:var(--bg);gap:2px;justify-self:start;flex-wrap:wrap}
 .seg button{font:600 .85rem/1 var(--font);min-height:40px;padding:0 1rem;border:0;border-radius:999px;background:transparent;color:var(--muted);cursor:pointer}
