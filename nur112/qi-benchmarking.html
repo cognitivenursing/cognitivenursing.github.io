@@ -93,7 +93,7 @@ strong{font-weight:650}
 </style>
 <nav class="bar" aria-label="Lesson sections">
   <div class="wrap">
-    <a href="#start">Start here</a><a href="#objectives">Objectives</a><a href="#benchmark">Benchmarks</a><a href="#rate">Rates</a><a href="#types">Kinds</a><a href="#case">4 West</a><a href="#check">Check yourself</a><a href="#sources">Sources</a>
+    <a href="#start">Start here</a><a href="#objectives">Objectives</a><a href="#benchmark">Benchmarks</a><a href="#rate">Rates</a><a href="#types">Kinds</a><a href="#case">4 West</a><a href="#check">Check yourself</a><a href="#wrap">Wrap-up</a><a href="#sources">Sources</a>
   </div>
   <div class="prog" aria-hidden="true"><span id="prog"></span></div>
 </nav>
@@ -133,8 +133,27 @@ ul,ol{margin:0;padding-left:1.25rem;display:grid;gap:.4rem}
 
 <div class="legend" aria-label="Callout key"><span>Box key:</span><span class="concept">Key concept</span><span class="pearl">Clinical pearl</span><span class="voice">Vignette</span></div>
 
+<style>
+/* Video slots: beside the content on wide screens, above it on phones */
+.pair{display:grid;gap:1.25rem;align-items:start}
+@media(min-width:1100px){.pair{grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr)}.pair>.vid{position:sticky;top:84px}}
+@media(max-width:1099px){.pair>.vid{order:-1}}
+.pair>div{display:grid;gap:1.25rem;min-width:0}
+.vid{background:var(--card);border:1px solid var(--rule);border-radius:16px;overflow:hidden;display:grid}
+.vframe{position:relative;aspect-ratio:16/9;background:linear-gradient(150deg,var(--navy),var(--navy-2));display:grid;place-items:center;color:var(--navy-fg)}
+.play{width:58px;height:58px;border-radius:50%;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);display:grid;place-items:center;padding-left:3px}
+.vbadge{position:absolute;left:12px;bottom:10px;font-size:.75rem;font-weight:600;background:rgba(0,0,0,.35);padding:.15rem .55rem;border-radius:999px}
+.vbody{padding:1rem 1.1rem 1.1rem;display:grid;gap:.45rem}
+.vkick{font-size:.75rem;font-weight:600;color:var(--muted)}
+.vbody h3{font-size:1.05rem;margin:0}
+.vpts{font-size:.9rem;color:var(--muted);gap:.2rem;padding-left:1.1rem;line-height:1.5}
+.vtx{padding:.5rem .8rem;border-radius:10px;font-size:.88rem}
+.vtx summary{font-size:.88rem}
+</style>
 <section id="start">
   <div class="sh"><h2>Start here</h2><small>2 min</small></div>
+  <div class="pair">
+  <div>
   <div class="co voice">
     <span class="label">Vignette · fictional</span>
     <p>You're a new graduate on 4 West, a 32-bed medical-surgical unit. At your first unit practice council meeting, the manager says, <em>"We had 4 falls last month."</em> Then she looks at you.</p>
@@ -148,6 +167,20 @@ ul,ol{margin:0;padding-left:1.25rem;display:grid;gap:.4rem}
   <div class="reply" id="q0fb" aria-live="polite">
     <p id="q0txt"></p>
     <p>To judge it, you need two more things: <strong>how many patients were exposed</strong> to the risk of falling, and <strong>what to compare it with</strong>. This lesson gives you both.</p>
+  </div>
+  </div>
+  <aside class="vid" aria-label="Video: Welcome: why unit numbers matter to a new nurse">
+      <div class="vframe" role="img" aria-label="Video placeholder">
+        <span class="play" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span>
+        <span class="vbadge">Video coming soon · 1:15</span>
+      </div>
+      <div class="vbody">
+        <span class="vkick">Ashley Cooke, MSN, RN, PCCN</span>
+        <h3>Welcome: why unit numbers matter to a new nurse</h3>
+        <ul class="vpts"><li>Who I am and why I care about quality data</li><li>What a new graduate is expected to do with unit numbers</li><li>How to get the most out of this lesson</li></ul>
+        <details class="vtx"><summary>Show transcript</summary><p>The transcript will appear here when the video is posted.</p></details>
+      </div>
+    </aside>
   </div>
 </section>
 
@@ -224,11 +257,27 @@ td.r,th.r{text-align:right}
 </style>
 <section id="rate">
   <div class="sh"><h2>Count vs. rate: per 1,000 patient days</h2><small>8 min</small></div>
+  <div class="pair">
+  <div>
   <div class="co concept">
     <span class="label">Key concept</span>
     <p>A <strong>patient day</strong> is one patient in one bed for one day. Units usually count it from the midnight census: 25 patients at midnight adds 25 patient days. Add up the month and you have the unit's total exposure.</p>
     <p style="font-size:1.15rem"><strong>Rate = (events ÷ patient days) × 1,000</strong></p>
     <p>Think of it like mEq/L. "4 falls" is like "4 mEq of potassium": meaningless until you know the volume. <strong>Patient days are the volume.</strong> The "× 1,000" is only a scale so the number is readable.</p>
+  </div>
+  </div>
+  <aside class="vid" aria-label="Video: Watch me do one: turning a count into a rate">
+      <div class="vframe" role="img" aria-label="Video placeholder">
+        <span class="play" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span>
+        <span class="vbadge">Video coming soon · 1:30</span>
+      </div>
+      <div class="vbody">
+        <span class="vkick">Ashley Cooke, MSN, RN, PCCN</span>
+        <h3>Watch me do one: turning a count into a rate</h3>
+        <ul class="vpts"><li>Building patient days from the midnight census</li><li>Working one rate out by hand</li><li>Why the count fooled me the first time</li></ul>
+        <details class="vtx"><summary>Show transcript</summary><p>The transcript will appear here when the video is posted.</p></details>
+      </div>
+    </aside>
   </div>
 
   <h3>Try it: same falls, different census</h3>
@@ -268,6 +317,8 @@ td.r,th.r{text-align:right}
 
 <section id="types">
   <div class="sh"><h2>Three kinds of comparison</h2><small>3 min</small></div>
+  <div class="pair">
+  <div>
   <div class="tbl"><table>
     <thead><tr><th>Kind</th><th>Compares your unit with</th><th>4 West example</th></tr></thead>
     <tbody>
@@ -276,6 +327,20 @@ td.r,th.r{text-align:right}
       <tr><td><strong>Target</strong></td><td>A goal the organization sets</td><td>"Below 3.0 by June"</td></tr>
     </tbody>
   </table></div>
+  </div>
+  <aside class="vid" aria-label="Video: From the bedside: when the numbers fooled us">
+      <div class="vframe" role="img" aria-label="Video placeholder">
+        <span class="play" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span>
+        <span class="vbadge">Video coming soon · 1:30</span>
+      </div>
+      <div class="vbody">
+        <span class="vkick">Ashley Cooke, MSN, RN, PCCN</span>
+        <h3>From the bedside: when the numbers fooled us</h3>
+        <ul class="vpts"><li>A real unit, de-identified</li><li>What the dashboard showed and what was really happening</li><li>What I check now before trusting a number</li></ul>
+        <details class="vtx"><summary>Show transcript</summary><p>The transcript will appear here when the video is posted.</p></details>
+      </div>
+    </aside>
+  </div>
   <div class="duo-text">
   <div class="co concept">
     <span class="label">Key concept</span>
@@ -309,6 +374,8 @@ td.r,th.r{text-align:right}
     <tbody id="dTable"></tbody>
   </table></div>
   <p><strong>Step 1.</strong> Look only at the Falls column. Which month looks worst? <strong>Step 2.</strong> Work out each rate yourself (falls ÷ patient days × 1,000), then switch the chart to rates to check.</p>
+  <div class="pair">
+  <div>
   <div class="chartcard">
     <div class="seg" role="group" aria-label="Chart view">
       <button type="button" id="showCount" aria-pressed="true">Falls (count)</button>
@@ -316,6 +383,20 @@ td.r,th.r{text-align:right}
     </div>
     <div class="fig"><svg id="run" role="img" aria-label="Run chart of 4 West falls by month"></svg></div>
     <p class="ckey" id="dKey"></p>
+  </div>
+  </div>
+  <aside class="vid" aria-label="Video: How I read a quality board">
+      <div class="vframe" role="img" aria-label="Video placeholder">
+        <span class="play" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span>
+        <span class="vbadge">Video coming soon · 2:00</span>
+      </div>
+      <div class="vbody">
+        <span class="vkick">Ashley Cooke, MSN, RN, PCCN</span>
+        <h3>How I read a quality board</h3>
+        <ul class="vpts"><li>What I look at first: the line, not one point</li><li>Why Months 5 and 6 would worry me</li><li>What I would bring to the council meeting</li></ul>
+        <details class="vtx"><summary>Show transcript</summary><p>The transcript will appear here when the video is posted.</p></details>
+      </div>
+    </aside>
   </div>
   <div class="co concept">
     <span class="label">Key concept</span>
@@ -353,6 +434,32 @@ details[open] summary{margin-bottom:.6rem}
   <div class="sh"><h2>Check yourself</h2><small>4 min</small></div>
   <p>Practice only, not graded. Pick an answer to see why it's right or wrong.</p>
   <div id="items" style="display:grid;gap:1.25rem"></div>
+</section>
+
+<section id="wrap">
+  <div class="sh"><h2>Wrap-up</h2><small>1 min</small></div>
+  <div class="pair">
+  <div>
+    <ul>
+      <li>A count can't tell you whether care is safe. Divide by exposure: <strong>events ÷ patient days × 1,000</strong>.</li>
+      <li>A benchmark is a reference range for a unit. Being at it tells you where you stand, not that you're done.</li>
+      <li>Read a run chart for the <strong>trend</strong>, not one month. On 4 West, the gap is the steady climb in Months 5 and 6.</li>
+    </ul>
+    <p><strong>Next, Lesson 2:</strong> the council asks you to test one small change on 4 West using Plan–Do–Study–Act.</p>
+  </div>
+  <aside class="vid" aria-label="Video: Wrap-up and what's next">
+      <div class="vframe" role="img" aria-label="Video placeholder">
+        <span class="play" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span>
+        <span class="vbadge">Video coming soon · 0:45</span>
+      </div>
+      <div class="vbody">
+        <span class="vkick">Ashley Cooke, MSN, RN, PCCN</span>
+        <h3>Wrap-up and what's next</h3>
+        <ul class="vpts"><li>The one idea to keep from this lesson</li><li>How Lesson 2 picks up the 4 West problem</li></ul>
+        <details class="vtx"><summary>Show transcript</summary><p>The transcript will appear here when the video is posted.</p></details>
+      </div>
+    </aside>
+  </div>
 </section>
 
 <style>
