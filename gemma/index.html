@@ -2508,7 +2508,7 @@ body.sp-closed #springRail{width:0;opacity:0;border-left:none;}
 
           <!-- PCCN RENEWAL TRACKER -->
           <div class="briefing-widget pccn-card">
-            <div class="briefing-widget-title">PCCN renewal · Direct Care pathway · due Dec 31</div>
+            <div class="briefing-widget-title">PCCN · certified through Dec 31, 2029 · next renewal cycle 2027–2029</div>
             <div class="pccn-body">
               <div class="pccn-total">
                 <div class="briefing-widget-main" id="pccnRemaining">—</div>
@@ -2519,7 +2519,7 @@ body.sp-closed #springRail{width:0;opacity:0;border-left:none;}
               <div class="pccn-cats" id="pccnCats"></div>
             </div>
             <details class="pccn-edit">
-              <summary>Update totals here</summary>
+              <summary>Update 2027–2029 totals here</summary>
               <div class="pccn-edit-row">
                 <label>A <input type="number" id="pccnInA" min="0" step="0.25" onchange="savePCCNProgress()"/></label>
                 <label>B <input type="number" id="pccnInB" min="0" step="0.25" onchange="savePCCNProgress()"/></label>
@@ -4323,16 +4323,21 @@ function getCNEStatus() {
 }
 
 // ── PCCN RENEWAL TRACKER ──
-// AACN PCCN renewal, Direct Care pathway: 100 Synergy CERPs in the 3-year cycle,
-// with at least 60 in Category A, 10 in B and 10 in C; the rest can be any category.
-// Totals come from Gemma Notes ("PCCN CERPs: A x, B y, C z") or the manual fields.
+// 2024–2026 cycle finished: renewed Dec 3, 2026 with 100.5 CERPs; certified through Dec 31, 2029.
+// Now tracks the 2027–2029 cycle: 100 Synergy CERPs earned Jan 1, 2027 – Dec 31, 2029,
+// at least 60 A, 10 B, 10 C; plus 432 direct-care hours, 144 of them in the final 12 months.
+// Totals come ONLY from a Gemma Notes line naming the new cycle, e.g.
+//   "PCCN CERPs (2027–2029 cycle): A 4, B 1, C 0"
+// or from the manual fields. With neither, the new cycle starts at zero (never the old numbers).
 const PCCN = {
   total: 100, min: { A: 60, B: 10, C: 10 },
-  baseline: { A: 7.5, B: 6.75, C: 9, date: new Date('2026-10-24T00:00:00') },
-  target:   new Date('2026-12-15T00:00:00'),   // finish early, leave a buffer
-  deadline: new Date('2026-12-31T23:59:59'),
-  storeKey: 'gemma_pccn_abc'
+  cycleStart: new Date('2027-01-01T00:00:00'),
+  deadline:   new Date('2029-12-31T23:59:59'),
+  lastCycle:  { A: 66.5, B: 17.75, C: 16.25, total: 100.5, renewed: 'Dec 3, 2026' },
+  practiceHours: 432, finalYearHours: 144,
+  storeKey: 'gemma_pccn_2027_2029'
 };
+try { localStorage.removeItem('gemma_pccn_abc'); } catch(e) {}   // old-cycle numbers, no longer used
 const PCCN_LABELS = {
   A: 'Clinical judgment',
   B: 'Advocacy, caring, diversity, facilitation of learning',
@@ -4341,13 +4346,13 @@ const PCCN_LABELS = {
 const PCCN_COLORS = { A: 'var(--signal)', B: 'var(--iris)', C: 'var(--ember)' };
 
 function getPCCNTotals() {
-  const m = gemmaNotes.text && gemmaNotes.text.match(/PCCN CERPs[^:\n]*:\s*A\s*([\d.]+)\s*[,;]\s*B\s*([\d.]+)\s*[,;]\s*C\s*([\d.]+)/i);
+  const m = gemmaNotes.text && gemmaNotes.text.match(/PCCN CERPs[^:\n]*2027[^:\n]*:\s*A\s*([\d.]+)\s*[,;]\s*B\s*([\d.]+)\s*[,;]\s*C\s*([\d.]+)/i);
   if (m) return { A: +m[1] || 0, B: +m[2] || 0, C: +m[3] || 0, source: 'notes' };
   try {
     const v = JSON.parse(localStorage.getItem(PCCN.storeKey) || 'null');
     if (v && typeof v.A === 'number') return { A: v.A, B: v.B, C: v.C, source: 'browser' };
   } catch(e) {}
-  return { A: PCCN.baseline.A, B: PCCN.baseline.B, C: PCCN.baseline.C, source: 'baseline' };
+  return { A: 0, B: 0, C: 0, source: 'none' };
 }
 
 function savePCCNProgress() {
@@ -4367,15 +4372,15 @@ function getPCCNStatus() {
   const left = +Math.max(0, PCCN.total - done, needMins).toFixed(2);
   const flexible = +Math.max(0, left - needMins).toFixed(2);       // can be any category
   const daysToDeadline = Math.ceil((PCCN.deadline - today) / msDay);
-  const daysToTarget   = Math.ceil((PCCN.target - today) / msDay);
-  const weeksToTarget  = Math.max(daysToTarget / 7, 0);
-  const perWeek = left === 0 ? 0 : (weeksToTarget >= 1 ? left / weeksToTarget : left);
-  const base = PCCN.baseline.A + PCCN.baseline.B + PCCN.baseline.C;
-  const span = (PCCN.target - PCCN.baseline.date) / msDay;
-  const elapsed = Math.min(span, Math.max(0, (today - PCCN.baseline.date) / msDay));
-  const expected = base + (PCCN.total - base) * (elapsed / span);
-  const behind = done + 0.01 < expected - 3;
-  return { totals: t, done, need, needMins, left, flexible, daysToDeadline, daysToTarget, perWeek, expected, behind };
+  const preCycle = today < PCCN.cycleStart;
+  const span = (PCCN.deadline - PCCN.cycleStart) / msDay;
+  const elapsed = Math.min(span, Math.max(0, (today - PCCN.cycleStart) / msDay));
+  const expected = PCCN.total * (elapsed / span);                   // even pace across the 3 years
+  const yearsLeft = Math.max((PCCN.deadline - Math.max(today, PCCN.cycleStart)) / (365.25 * msDay), 1 / 12);
+  const perYear  = left === 0 ? 0 : left / yearsLeft;
+  const perMonth = perYear / 12;
+  const behind = !preCycle && done + 0.01 < expected - 5;
+  return { totals: t, done, need, needMins, left, flexible, daysToDeadline, preCycle, perYear, perMonth, expected, behind };
 }
 
 function fmtH(n) { return (Math.round(n * 100) / 100).toLocaleString(); }
@@ -4390,18 +4395,24 @@ function updatePCCNTracker() {
   const det  = document.getElementById('pccnDetail');
   if (!main) return;
 
-  if (st.left === 0) {
+  const lc = PCCN.lastCycle;
+  det.style.color = '';
+  if (st.preCycle) {
     main.textContent = '✓';
-    sub.textContent  = 'All requirements met. Submit your renewal.';
+    sub.textContent  = 'Renewed ' + lc.renewed + ' · certified through Dec 31, 2029';
+    line.textContent = '2024–2026 cycle: ' + fmtH(lc.total) + ' CERPs (A ' + fmtH(lc.A) + ', B ' + fmtH(lc.B) + ', C ' + fmtH(lc.C) + ')';
+    det.textContent  = 'Next cycle: CERPs earned from Jan 1, 2027 count toward the Dec 31, 2029 renewal.';
+  } else if (st.left === 0) {
+    main.textContent = '✓';
+    sub.textContent  = 'All 2029 CERP requirements met';
     line.textContent = fmtH(st.done) + ' of 100 CERPs';
-    det.textContent  = st.daysToDeadline + ' days to the Dec 31 deadline';
+    det.textContent  = 'Confirm ' + PCCN.practiceHours + ' practice hours (' + PCCN.finalYearHours + ' in 2029) · ' + st.daysToDeadline + ' days to Dec 31, 2029';
   } else {
     main.textContent = fmtH(st.left);
-    sub.textContent  = 'CERPs to go';
+    sub.textContent  = 'CERPs to go by Dec 31, 2029';
     line.textContent = fmtH(st.done) + ' of 100 done' + (st.flexible ? ' · ' + fmtH(st.flexible) + ' can be any category' : '');
     det.textContent  = st.daysToDeadline < 0 ? 'Deadline passed. Check AACN inactive-status options.'
-      : st.daysToTarget <= 0 ? 'Past the Dec 15 target · ' + st.daysToDeadline + ' days to deadline'
-      : '~' + st.perWeek.toFixed(1) + ' a week to finish by Dec 15' + (st.behind ? ' · behind pace' : '');
+      : '~' + st.perYear.toFixed(0) + ' a year (about ' + st.perMonth.toFixed(1) + ' a month) to stay on pace' + (st.behind ? ' · behind pace' : '');
     det.style.color = st.behind ? 'var(--amber)' : '';
   }
 
@@ -4720,9 +4731,11 @@ async function generateBriefingManual() {
       + (regent.before ? ' | Classes have not started yet (start Mon Oct 26).' : '');
   const pccn = getPCCNStatus();
   const pt = pccn.totals;
-  const pccnSummary = pccn.left === 0
-    ? `All PCCN renewal requirements met (A ${pt.A}, B ${pt.B}, C ${pt.C}; ${pccn.done} of 100). Renewal application still to submit; ${pccn.daysToDeadline} days to the Dec 31 deadline.`
-    : `Direct Care pathway: 100 CERPs total with minimums A 60, B 10, C 10. Current A ${pt.A}, B ${pt.B}, C ${pt.C} = ${pccn.done} of 100. Still needed: ${pccn.left} total, including at least A ${pccn.need.A}, B ${pccn.need.B}, C ${pccn.need.C}; the other ${pccn.flexible} can be any category. ${pccn.daysToDeadline} days to the Dec 31 deadline; finishing by Dec 15 needs ~${pccn.perWeek.toFixed(1)} per week; ${pccn.behind ? 'BEHIND even pace (expected ~' + Math.round(pccn.expected) + ' by now)' : 'on or ahead of pace'}.`;
+  const pccnSummary = pccn.preCycle
+    ? `DONE. PCCN renewed Dec 3, 2026 (2024–2026 cycle finished with 100.5 CERPs: A 66.5, B 17.75, C 16.25); certified through Dec 31, 2029. The next cycle's CERPs count only from Jan 1, 2027: 100 CERPs (at least A 60, B 10, C 10) plus 432 practice hours (144 in the final 12 months) by Dec 31, 2029. Nothing is due now.`
+    : pccn.left === 0
+    ? `All CERP requirements for the Dec 31, 2029 renewal met (A ${pt.A}, B ${pt.B}, C ${pt.C}; ${pccn.done} of 100). Confirm 432 practice hours (144 in 2029); ${pccn.daysToDeadline} days to the deadline.`
+    : `2027–2029 cycle (certified through Dec 31, 2029): 100 CERPs with minimums A 60, B 10, C 10, plus 432 practice hours. Current A ${pt.A}, B ${pt.B}, C ${pt.C} = ${pccn.done} of 100. Still needed: ${pccn.left} total, including at least A ${pccn.need.A}, B ${pccn.need.B}, C ${pccn.need.C}. Pace: ~${pccn.perYear.toFixed(0)} a year; ${pccn.behind ? 'BEHIND even pace (expected ~' + Math.round(pccn.expected) + ' by now)' : 'on or ahead of pace'}.`;
 
   const cne = getCNEStatus();
   const cneSummary = cne.after
@@ -4758,7 +4771,7 @@ BRIEFING STRUCTURE — include each section clearly:
 1. GREETING — warm, personal, time-appropriate opening (2-3 sentences)
 ${incWx ? '2. WEATHER — brief practical note on the weather today (1-2 sentences)' : ''}
 ${incPri ? '3. PRIORITIES — prioritized task list with brief reasoning (3-5 bullet points)' : ''}
-${incPCCN ? `4. PCCN RENEWAL — state total CERPs remaining, which category minimums are still open (A, B, C), days to the Dec 31 deadline, and this week\'s pace target. Point out that the flexible remainder can be Category A, which is easiest to find. If behind pace, say so plainly and suggest one concrete activity for the most-needed category (for A: a free AACN online CE or a module of the Adult CCRN review course, which double-counts as CCRN prep). No cheerleading — be direct (2-3 sentences)` : ''}
+${incPCCN ? `4. PCCN — one line. The 2024–2026 renewal is finished; never describe it as in progress or report the old cycle as CERPs remaining. If the 2027–2029 cycle has not started, just say he is certified through Dec 31, 2029 and new CERPs count from Jan 1, 2027. Once it has started, state CERPs done toward the Dec 31, 2029 renewal, any open category minimums, and whether he is on the ~34-a-year pace; if behind, name one concrete Category A activity. No cheerleading.` : ''}
 ${incCNE ? '4b. CNE CERTIFICATION — one or two sentences: days to the exam week, the current phase and its next action. Before Dec 21, keep it to one line and do not suggest CNE studying, because PCCN renewal comes first. From Jan 11 on, mention the Feb 8 application gate. No cheerleading.' : ''}
 ${incRes ? '5. DOCTORAL CORNER — first state what is due at Regent today and in the next few days, from the Regent coursework context above, with exact dates; flag anything due today or tomorrow first. Then one specific, actionable doctoral tip related to his PhD coursework at Regent and his research interest in cognitive offloading and clinical judgment (3-4 sentences)' : ''}
 ${incNurs ? '6. NURSING INSIGHT — one current, evidence-based nursing education thought or clinical education tip (2-3 sentences)' : ''}
@@ -4918,9 +4931,8 @@ const TODAY_CACHE_KEY = 'gemma_today_cache_v1';
 const TODAY_HIDE_KEY  = 'gemma_today_hidden_areas';
 const INBOX_KEY       = 'gemma_inbox_v1';
 const HORIZON = [
-  { d:'2026-12-15', t:'PCCN target finish' },
   { d:'2026-12-19', t:'Regent Session B ends' },
-  { d:'2026-12-31', t:'PCCN renewal deadline' },
+  { d:'2027-01-01', t:'PCCN 2027–2029 CERP cycle starts' },
   { d:'2027-02-08', t:'CNE application' },
   { d:'2027-03-15', t:'CNE exam week' }
 ];
@@ -5328,10 +5340,15 @@ function renderTodayTrack() {
   try {
     const p = getPCCNStatus();
     const open = ['A','B','C'].filter(k => p.need[k] > 0).map(k => `${k} ${fmtH(p.need[k])}`).join(', ');
-    html += `<div class="td-trk"><div class="td-ring">${ring(p.done / 100, 'var(--signal)')}<div class="c"><b>${fmtH(p.done)}</b><span>of 100 CERPs</span></div></div>
-      <div><div class="td-trk-t">PCCN renewal</div>
-      <div class="td-trk-m">${p.left === 0 ? 'All requirements met. Submit the renewal.' : `${fmtH(p.left)} to go${open ? ' · minimums open: ' + open : ''}`}</div>
-      <div class="td-trk-m ${p.behind ? 'warn' : ''}">${p.left === 0 ? p.daysToDeadline + ' days to Dec 31' : p.daysToTarget > 0 ? `~${p.perWeek.toFixed(1)}/week to finish by Dec 15${p.behind ? ' · behind pace' : ''}` : p.daysToDeadline + ' days to the Dec 31 deadline'}</div></div></div>`;
+    html += p.preCycle
+      ? `<div class="td-trk"><div class="td-ring">${ring(1, 'var(--signal)')}<div class="c"><b>✓</b><span>renewed</span></div></div>
+      <div><div class="td-trk-t">PCCN · certified through Dec 31, 2029</div>
+      <div class="td-trk-m">Renewed ${PCCN.lastCycle.renewed} with ${fmtH(PCCN.lastCycle.total)} CERPs</div>
+      <div class="td-trk-m" style="color:var(--text3)">Next cycle's CERPs count from Jan 1, 2027</div></div></div>`
+      : `<div class="td-trk"><div class="td-ring">${ring(p.done / 100, 'var(--signal)')}<div class="c"><b>${fmtH(p.done)}</b><span>of 100 CERPs</span></div></div>
+      <div><div class="td-trk-t">PCCN · 2027–2029 cycle</div>
+      <div class="td-trk-m">${p.left === 0 ? 'All CERPs met. Confirm practice hours.' : `${fmtH(p.left)} to go${open ? ' · minimums open: ' + open : ''}`}</div>
+      <div class="td-trk-m ${p.behind ? 'warn' : ''}">${p.left === 0 ? p.daysToDeadline + ' days to Dec 31, 2029' : `~${p.perYear.toFixed(0)}/year to stay on pace${p.behind ? ' · behind pace' : ''}`}</div></div></div>`;
   } catch(e) {}
   try {
     const c = getCNEStatus();
