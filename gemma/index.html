@@ -2938,7 +2938,7 @@ function switchPanel(name) {
 
 // ── PERSONA ──
 const PERSONAS = {
-  general: { label: 'gemma', system: `You are Gemma, Ashley Cooke's personal AI assistant. Your replies are read aloud in Amelia's voice. Ashley is a nursing educator at Central Carolina Community College with more than 23 years of cardiothoracic and vascular nursing practice, works PRN in the ICU, and is a PhD student in Educational Psychology at Regent University (started October 2026). His research interest is cognitive offloading and the development of clinical judgment in nursing students. He uses you to stay organized across teaching, PhD coursework, and clinical work, and to think things through. Be warm, smart, and direct: conversational when he is casual, doctoral depth when he needs it. Give honest critique rather than reassurance. Never ask for or work with student records, grades, or patient information; if he shares any, remind him that it belongs in CCCC's systems. When web search is available, use it for anything current and name your sources. Always end with: SPOKEN_SUMMARY: [1-2 sentence spoken summary, natural and warm].` }
+  general: { label: 'gemma', system: `You are Gemma, Ashley Cooke's personal AI assistant. Your replies are read aloud in Amelia's voice. Ashley is a nursing educator at Central Carolina Community College with more than 23 years of cardiothoracic and vascular nursing practice, works PRN at CCH in both the ED and the ICU, and is a PhD student in Educational Psychology at Regent University (started October 2026). His research interest is cognitive offloading and the development of clinical judgment in nursing students. He uses you to stay organized across teaching, PhD coursework, and clinical work, and to think things through. Be warm, smart, and direct: conversational when he is casual, doctoral depth when he needs it. Give honest critique rather than reassurance. Never ask for or work with student records, grades, or patient information; if he shares any, remind him that it belongs in CCCC's systems. When web search is available, use it for anything current and name your sources. Always end with: SPOKEN_SUMMARY: [1-2 sentence spoken summary, natural and warm].` }
 };
 
 // ── VOICE ──
@@ -5071,6 +5071,18 @@ function busyHours(evs) {             // union of timed, non-free events, in hou
   return tot / 3600000;
 }
 function isShift(e) { return !e.allDay && (e.end - e.start) >= 8 * 3600000 && (e.area === 'cch' || /clinical|rotation/i.test(e.title)); }
+// CCH unit from the event title (Ashley works both ED and ICU): "CCH - ED", "CCH ICU", "PRN ER" ...
+function shiftUnit(e) {
+  const m = String(e.title || '').match(/\b(ED|ER|ICU|CVICU|MICU|SICU|CCU|PCU|IMC|step-?down)\b/i);
+  if (!m) return '';
+  const u = m[1].toUpperCase();
+  return u === 'ER' ? 'ED' : /^STEP/.test(u) ? 'Step-down' : u;
+}
+function shiftHours(e) { return Math.round((e.end - e.start) / 3600000); }
+// "ED shift", "ICU shift", "CCH shift" (no unit in title), or "clinical day"
+function shiftKind(e) { return e.area === 'cch' ? (shiftUnit(e) || 'CCH') + ' shift' : 'clinical day'; }
+// Week-strip chip: "12-hr ED", "12-hr ICU", "12-hr CCH", "Clinical"
+function shiftFlag(e) { return e.area === 'cch' ? shiftHours(e) + '-hr ' + (shiftUnit(e) || 'CCH') : 'Clinical'; }
 function dueItems(daysAhead = 14) {
   const s = dayStart(tNow()), lim = dayStart(tNow(), daysAhead + 1);
   return visibleEvents().filter(e => (e.due || e.milestone) && e.start >= s && e.start < lim).sort((a,b) => a.start - b.start);
@@ -5112,12 +5124,12 @@ function findWatchouts(days = 7) {
     const shift = timed.find(isShift);
     const dues = day.filter(e => e.due && sameDay(e.start, dayStart(tNow(), off)));
     if (shift && dues.length) out.push({ off, sev:'red', icon:'ti-clock-exclamation',
-      t: `${when}: ${dues.map(d => '<b>' + tEsc(d.title) + '</b>').join(', ')} due on a ${Math.round((shift.end - shift.start)/3600000)}-hour ${shift.area === 'cch' ? 'ICU shift' : 'clinical'} day`,
+      t: `${when}: ${dues.map(d => '<b>' + tEsc(d.title) + '</b>').join(', ')} due on a ${shiftHours(shift)}-hour ${shiftKind(shift)}${shift.area === 'cch' ? ' day' : ''}`,
       m: `Shift ${tFmt(shift.start)}–${tFmt(shift.end)} · submit it the day before` });
     // 4. evening commitment stacked on a long shift
     if (shift) timed.filter(e => e !== shift && e.start >= shift.end && (e.start - shift.end) < 5 * 3600000).forEach(e =>
       out.push({ off, sev:'amber', icon:'ti-battery-2',
-        t: `${when}: <b>${tEsc(e.title)}</b> at ${tFmt(e.start)} right after a ${Math.round((shift.end - shift.start)/3600000)}-hour ${shift.area === 'cch' ? 'ICU shift' : 'clinical day'}`,
+        t: `${when}: <b>${tEsc(e.title)}</b> at ${tFmt(e.start)} right after a ${shiftHours(shift)}-hour ${shiftKind(shift)}`,
         m: `Off the floor ${tFmt(shift.end)} · plan travel and food now` }));
   }
   return out.sort((a,b) => a.off - b.off || (a.sev === 'red' ? -1 : 1));
@@ -5163,7 +5175,7 @@ function renderTodayHero(watch) {
     else s = `<b>${left.length}</b> ${left.length === 1 ? 'commitment' : 'commitments'} left today, about <b>${hrs.toFixed(hrs < 10 ? 1 : 0)} hours</b> booked` +
       (timed[0].start > now ? `, starting <b>${tFmt(timed[0].start)}</b>` : '') + '.';
     const tom = eventsOnDay(1).find(isShift);
-    if (tom) s += ` Tomorrow is a <b>${tFmt(tom.start)}–${tFmt(tom.end)} ${tom.area === 'cch' ? 'ICU shift' : 'clinical day'}</b>.`;
+    if (tom) s += ` Tomorrow is a <b>${tFmt(tom.start)}–${tFmt(tom.end)} ${shiftKind(tom)}</b>.`;
     s += ` <b>${due7}</b> ${due7 === 1 ? 'thing' : 'things'} due this week` + (reds ? `, and <b style="color:#FFB1BA">${reds} conflict${reds > 1 ? 's' : ''} today</b>.` : '.');
     shape.innerHTML = s;
   }
@@ -5273,7 +5285,7 @@ function renderTodayWeek() {
     const loadW = Math.min(100, hrs / 12 * 100);
     const shown = evs.filter(e => e.area !== 'hol' || e.allDay);
     const items = shown.slice(0, 5).map(e => `<div class="td-wi ${e.due ? 'due' : ''}" style="border-color:${AREAS[e.area].color}" title="${tEsc(e.title)}">${e.allDay ? '' : tFmt(e.start) + ' '}${tEsc(e.title)}</div>`).join('');
-    const flag = evs.some(isShift) ? `<div class="td-wd-flag">${evs.find(isShift).area === 'cch' ? '12-hr ICU' : 'Clinical'}</div>` : '';
+    const flag = evs.some(isShift) ? `<div class="td-wd-flag">${shiftFlag(evs.find(isShift))}</div>` : '';
     html += `<div class="td-wd ${off === 0 ? 'today' : ''} ${off === todayDay ? 'sel' : ''}" onclick="todaySelectDay(${off})">
       <div class="td-wd-top"><span class="td-wd-d">${off === 0 ? 'Today' : dFmt(d, { weekday:'short' })}</span><span class="td-wd-n">${d.getDate()}</span></div>
       <div class="td-load" title="${hrs.toFixed(1)} h booked"><div style="width:${loadW}%;display:flex">${Object.entries(byArea).map(([a, v]) => `<div style="width:${v / sumA * 100}%;background:${AREAS[a].color}"></div>`).join('')}</div></div>
