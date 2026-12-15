@@ -2096,6 +2096,10 @@ body.sp-closed #springRail{width:0;opacity:0;border-left:none;}
         <i class="ti ti-sun"></i> Daily Briefing
         <span class="model-badge sonnet-badge">Sonnet</span>
       </button>
+      <button class="nav-tab" onclick="switchPanel('weather')" id="tab-weather">
+        <i class="ti ti-cloud"></i> Weather
+        <span class="model-badge" style="background:rgba(79,227,210,0.1);color:var(--teal);">Live</span>
+      </button>
       <button class="nav-tab" onclick="switchPanel('finance')" id="tab-finance">
         <i class="ti ti-report-money"></i> Finances
         <i class="ti ti-lock" style="margin-left:auto;font-size:12px;"></i>
@@ -2478,8 +2482,8 @@ body.sp-closed #springRail{width:0;opacity:0;border-left:none;}
         <div class="briefing-grid" style="margin-top:20px;">
 
           <!-- WEATHER WIDGET -->
-          <div class="briefing-widget">
-            <div class="briefing-widget-title">Weather</div>
+          <div class="briefing-widget" onclick="switchPanel('weather')" style="cursor:pointer;" title="Open full weather">
+            <div class="briefing-widget-title">Weather <i class="ti ti-arrow-up-right" style="font-size:12px;opacity:.6;"></i></div>
             <div style="display:flex;align-items:center;gap:12px;">
               <div class="weather-icon" id="weatherIcon">⛅</div>
               <div>
@@ -2622,6 +2626,11 @@ body.sp-closed #springRail{width:0;opacity:0;border-left:none;}
         <button class="btn btn-secondary" onclick="copyOutput('briefingText')"><i class="ti ti-copy"></i> Copy</button>
         <span class="tag tag-sonnet" style="margin-left:auto;color:var(--teal);background:rgba(79,227,210,0.08);border:0.5px solid var(--teal-dim);padding:2px 8px;border-radius:20px;font-size:10px;font-family:var(--font-mono);">Sonnet · Amelia voice</span>
       </div>
+    </div>
+
+    <!-- ── WEATHER PANEL (weather.html: NWS/NOAA live data, loaded on first open) ── -->
+    <div class="panel" id="panel-weather">
+      <iframe id="weatherFrame" title="Weather" style="flex:1;width:100%;border:0;background:var(--navy);" data-src="weather.html"></iframe>
     </div>
 
     <!-- ── FINANCES PANEL (private; data lives in the gemma-finance Worker) ── -->
@@ -2930,6 +2939,11 @@ function switchPanel(name) {
   if (name === 'briefing' && !briefingGenerated) generateBriefing();
   if (name === 'litmap') renderLitMap();
   if (name === 'today') renderToday();
+  if (name === 'weather') {
+    document.getElementById('modelIndicator').textContent = 'live · nws/noaa';
+    const wf = document.getElementById('weatherFrame');
+    if (!wf.src) wf.src = wf.dataset.src;
+  }
   if (name === 'finance') {
     document.getElementById('modelIndicator').textContent = 'private · no AI';
     if (window.financeOpen) window.financeOpen();

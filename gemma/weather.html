@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<title>Weather · Gemma</title>
+<meta name="robots" content="noindex, nofollow"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Weather"/>
+<meta name="theme-color" content="#0B1530"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/tabler-icons.min.css"/>
+<!--
+  Gemma Weather
+  Data: National Weather Service / NOAA (api.weather.gov) for observations, forecasts,
+  alerts and radar — the same US sources Apple Weather credits. Open-Meteo fills in
+  UV, sunrise/sunset, air quality, place search, and acts as a fallback outside the US.
+  No API keys. Refreshes every 5 minutes while the page is visible.
+-->
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --navy:#0B1530; --navy2:#101C3A; --navy3:#172647; --navy4:#1E3058; --navy5:#263A68;
+  --border:rgba(140,168,255,0.1); --border2:rgba(140,168,255,0.18);
+  --brass:#9D8CFF; --teal:#4FE3D2; --teal2:#1FB5A6; --teal-dim:#11414A;
+  --text:#E8EEFF; --text2:#A5B3D6; --text3:#7383AB;
+  --red:#FF7A8A; --red-bg:rgba(255,122,138,0.1); --amber:#F2B85C; --amber-bg:rgba(242,184,92,0.1);
+  --purple:#B39DFF; --purple-bg:rgba(157,140,255,0.1);
+  --cold:#6FA8FF; --hot:#FF9A6B;
+}
+html,body{background:var(--navy);color:var(--text);font-family:'Sora',sans-serif;-webkit-font-smoothing:antialiased;}
+body{min-height:100vh;padding:max(18px,env(safe-area-inset-top)) 20px 40px;}
+.wrap{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:14px;}
+button{font-family:inherit;cursor:pointer;}
+.card{background:var(--navy2);border:1px solid var(--border);border-radius:16px;padding:18px 20px;}
+.label{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);font-weight:500;display:flex;align-items:center;gap:6px;}
+.muted{color:var(--text3);}
+
+/* top bar */
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;}
+.places{display:flex;gap:6px;flex-wrap:wrap;flex:1;min-width:0;}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--navy3);border:1px solid var(--border);color:var(--text2);
+  border-radius:999px;padding:6px 12px;font-size:12.5px;white-space:nowrap;}
+.chip.on{background:var(--teal-dim);border-color:rgba(79,227,210,.4);color:var(--teal);}
+.chip .x{opacity:.5;font-size:13px;margin-left:2px;}
+.chip .x:hover{opacity:1;color:var(--red);}
+.search{position:relative;display:flex;gap:6px;}
+.search input{background:var(--navy3);border:1px solid var(--border2);color:var(--text);border-radius:999px;padding:7px 14px;
+  font-family:inherit;font-size:13px;width:210px;outline:none;}
+.search input:focus{border-color:var(--teal2);}
+.iconbtn{background:var(--navy3);border:1px solid var(--border2);color:var(--text2);border-radius:999px;width:34px;height:34px;
+  display:inline-flex;align-items:center;justify-content:center;font-size:16px;}
+.iconbtn:hover{color:var(--teal);border-color:var(--teal2);}
+.results{position:absolute;top:40px;right:0;width:300px;background:var(--navy3);border:1px solid var(--border2);border-radius:12px;
+  z-index:20;overflow:hidden;box-shadow:0 12px 30px rgba(0,0,0,.45);display:none;}
+.results.on{display:block;}
+.results button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--border);
+  color:var(--text);padding:10px 14px;font-size:13px;}
+.results button:hover{background:var(--navy4);}
+.results small{color:var(--text3);display:block;font-size:11.5px;margin-top:2px;}
+
+/* alerts */
+.alert{border-radius:14px;padding:12px 16px;border:1px solid;}
+.alert.sev-high{background:var(--red-bg);border-color:rgba(255,122,138,.45);}
+.alert.sev-mid{background:var(--amber-bg);border-color:rgba(242,184,92,.45);}
+.alert.sev-low{background:var(--purple-bg);border-color:rgba(157,140,255,.4);}
+.alert summary{cursor:pointer;list-style:none;display:flex;gap:10px;align-items:flex-start;}
+.alert summary::-webkit-details-marker{display:none;}
+.alert .ev{font-weight:600;font-size:14px;}
+.alert.sev-high .ev,.alert.sev-high .ti{color:var(--red);}
+.alert.sev-mid .ev,.alert.sev-mid .ti{color:var(--amber);}
+.alert.sev-low .ev,.alert.sev-low .ti{color:var(--purple);}
+.alert .hl{font-size:12.5px;color:var(--text2);margin-top:2px;line-height:1.45;}
+.alert pre{white-space:pre-wrap;font-family:inherit;font-size:12.5px;color:var(--text2);line-height:1.55;margin-top:10px;}
+
+/* hero */
+.hero{display:grid;grid-template-columns:1.1fr 1fr;gap:14px;}
+.now{position:relative;overflow:hidden;padding:22px 24px;}
+.now::after{content:'';position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;
+  background:radial-gradient(circle,rgba(79,227,210,.12),transparent 70%);pointer-events:none;}
+.place{font-size:20px;font-weight:600;}
+.obs{font-size:11.5px;color:var(--text3);margin-top:3px;}
+.nowrow{display:flex;align-items:center;gap:18px;margin-top:14px;}
+.bigicon{font-size:64px;line-height:1;}
+.temp{font-size:72px;font-weight:300;letter-spacing:-.03em;line-height:1;}
+.cond{font-size:16px;color:var(--text);margin-top:6px;}
+.hilo{font-size:13px;color:var(--text2);margin-top:4px;}
+.today-text{font-size:13.5px;color:var(--text2);line-height:1.6;margin-top:14px;border-top:1px solid var(--border);padding-top:12px;}
+.details{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;align-content:stretch;}
+.tile{background:var(--navy3);border:1px solid var(--border);border-radius:12px;padding:11px 12px;}
+.tile .v{font-size:19px;font-weight:500;margin-top:6px;}
+.tile .s{font-size:11.5px;color:var(--text3);margin-top:2px;}
+
+/* hourly */
+.hourly{display:flex;gap:6px;overflow-x:auto;padding:12px 2px 4px;scrollbar-width:thin;scrollbar-color:var(--border2) transparent;}
+.hr{flex:0 0 64px;text-align:center;background:var(--navy3);border:1px solid var(--border);border-radius:12px;padding:10px 4px;}
+.hr .t{font-size:11.5px;color:var(--text3);}
+.hr .i{font-size:22px;margin:6px 0;}
+.hr .d{font-size:15px;font-weight:500;}
+.hr .p{font-size:11px;color:var(--cold);margin-top:3px;min-height:14px;}
+
+/* daily + radar */
+.lower{display:grid;grid-template-columns:1.15fr 1fr;gap:14px;}
+.day{border-bottom:1px solid var(--border);}
+.day:last-child{border-bottom:0;}
+.day summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:92px 34px 44px 40px 1fr 40px;align-items:center;gap:8px;padding:10px 2px;}
+.day summary::-webkit-details-marker{display:none;}
+.day .n{font-size:14px;} .day .short{display:none;}
+.day .i{font-size:22px;text-align:center;}
+.day .p{font-size:11.5px;color:var(--cold);}
+.day .lo{color:var(--text3);text-align:right;font-size:14px;}
+.day .hi{text-align:left;font-size:14px;font-weight:500;}
+.bar{height:6px;border-radius:999px;background:var(--navy4);position:relative;}
+.bar span{position:absolute;top:0;bottom:0;border-radius:999px;background:linear-gradient(90deg,var(--cold),var(--teal),var(--amber),var(--hot));}
+.day .txt{font-size:12.5px;color:var(--text2);line-height:1.6;padding:0 2px 12px;}
+.day .txt b{color:var(--text);font-weight:500;}
+.radar img{width:100%;border-radius:12px;margin-top:12px;display:block;background:var(--navy3);min-height:200px;}
+.radar a,.foot a{color:var(--teal);text-decoration:none;}
+.foot{font-size:11.5px;color:var(--text3);line-height:1.6;text-align:center;padding-top:4px;}
+.status{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text3);}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--teal);box-shadow:0 0 8px var(--teal);}
+.dot.stale{background:var(--amber);box-shadow:0 0 8px var(--amber);}
+.err{color:var(--red);font-size:13px;}
+.skeleton{opacity:.45;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.spin{animation:spin 1s linear infinite;display:inline-block;}
+
+/* embedded inside Gemma */
+body.embedded{padding-top:16px;}
+
+@media (max-width:860px){
+  .hero,.lower{grid-template-columns:1fr;}
+  .details{grid-template-columns:repeat(2,1fr);}
+}
+@media (max-width:520px){
+  body{padding-left:12px;padding-right:12px;}
+  .search input{width:150px;}
+  .temp{font-size:60px;} .bigicon{font-size:52px;}
+  .day summary{grid-template-columns:50px 30px 38px 34px 1fr 34px;gap:6px;}
+  .day .full{display:none;} .day .short{display:inline;}
+  .results{width:260px;}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top">
+    <div class="places" id="places"></div>
+    <div class="search">
+      <input id="q" type="search" placeholder="Add a place (e.g., Holden Beach)" autocomplete="off"/>
+      <button class="iconbtn" id="locBtn" title="Use my location"><i class="ti ti-current-location"></i></button>
+      <button class="iconbtn" id="refBtn" title="Refresh now"><i class="ti ti-refresh" id="refIcon"></i></button>
+      <div class="results" id="results"></div>
+    </div>
+  </div>
+
+  <div id="alerts" style="display:flex;flex-direction:column;gap:8px;"></div>
+
+  <div class="hero">
+    <div class="card now">
+      <div class="place" id="placeName">Loading…</div>
+      <div class="obs" id="obsLine">&nbsp;</div>
+      <div class="nowrow">
+        <div class="bigicon" id="nowIcon">⛅</div>
+        <div>
+          <div class="temp" id="nowTemp">—°</div>
+          <div class="cond" id="nowCond">&nbsp;</div>
+          <div class="hilo" id="nowHiLo">&nbsp;</div>
+        </div>
+      </div>
+      <div class="today-text" id="todayText">&nbsp;</div>
+    </div>
+    <div class="details" id="details"></div>
+  </div>
+
+  <div class="card">
+    <div class="label"><i class="ti ti-clock-hour-4"></i> Next 24 hours</div>
+    <div class="hourly" id="hourly"></div>
+  </div>
+
+  <div class="lower">
+    <div class="card">
+      <div class="label"><i class="ti ti-calendar-week"></i> 7-day forecast <span class="muted" style="text-transform:none;letter-spacing:0;">· tap a day for the full forecast</span></div>
+      <div id="daily" style="margin-top:6px;"></div>
+    </div>
+    <div class="card radar">
+      <div class="label"><i class="ti ti-radar-2"></i> Radar loop <span id="radarId" class="muted" style="text-transform:none;letter-spacing:0;"></span></div>
+      <img id="radarImg" alt="NWS radar loop" onerror="this.style.display='none';document.getElementById('radarLink').insertAdjacentHTML('afterbegin','Radar image didn’t load. ')"/>
+      <div style="font-size:11.5px;margin-top:8px;" class="muted" id="radarLink"></div>
+    </div>
+  </div>
+
+  <div class="status" id="status"><span class="dot" id="dot"></span><span id="statusText">Connecting…</span></div>
+  <div class="foot">
+    Forecasts, observations, alerts and radar: <a href="https://www.weather.gov" target="_blank" rel="noopener">National Weather Service / NOAA</a>.
+    UV, sunrise/sunset, air quality and place search: <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a>.
+    For life-safety decisions, follow official NWS warnings and local emergency management.
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+const REFRESH_MS = 5 * 60 * 1000;
+const DEFAULT_PLACES = [{ name: 'Sanford, NC', lat: 35.4799, lon: -79.1803 }];
+const NWS = 'https://api.weather.gov';
+const $ = id => document.getElementById(id);
+
+if (window.self !== window.top) document.body.classList.add('embedded');
+
+// ── storage (wrapped: can throw in private modes / iframes) ──
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('gemmaWx.' + k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('gemmaWx.' + k, JSON.stringify(v)); } catch {} }
+};
+let places = store.get('places', DEFAULT_PLACES);
+if (!Array.isArray(places) || !places.length) places = DEFAULT_PLACES.slice();
+let current = store.get('current', places[0]);
+let lastUpdated = null, timer = null, loading = false;
+
+// ── helpers ──
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const r = n => (n == null || isNaN(n)) ? null : Math.round(n);
+const cToF = c => c == null ? null : c * 9 / 5 + 32;
+const kmhToMph = k => k == null ? null : k / 1.609344;
+const paToInHg = p => p == null ? null : p * 0.00029530;
+const mToMi = m => m == null ? null : m / 1609.344;
+const compass = d => d == null ? '' : ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'][Math.round(d / 22.5) % 16];
+const val = q => (q && typeof q === 'object') ? q.value : q;
+
+async function getJSON(url, nws) {
+  const res = await fetch(url, { headers: nws ? { Accept: 'application/geo+json' } : {}, cache: 'no-store' });
+  if (!res.ok) throw new Error(res.status + ' ' + url);
+  return res.json();
+}
+
+function iconFromText(t, isDay = true) {
+  t = (t || '').toLowerCase();
+  if (/thunder|t-storm|tstorm/.test(t)) return '⛈️';
+  if (/snow|flurr|blizzard/.test(t)) return '🌨️';
+  if (/sleet|ice|freezing/.test(t)) return '🧊';
+  if (/rain|shower|drizzle/.test(t)) return /chance|slight|isolated|scattered/.test(t) ? (isDay ? '🌦️' : '🌧️') : '🌧️';
+  if (/fog|haze|smoke|mist/.test(t)) return '🌫️';
+  if (/hurricane|tropical storm/.test(t)) return '🌀';
+  if (/wind|breezy|blustery/.test(t) && !/cloud|sun|clear/.test(t)) return '💨';
+  if (/overcast|^cloudy|mostly cloudy/.test(t)) return '☁️';
+  if (/partly|mostly sunny|mostly clear|few clouds/.test(t)) return isDay ? '⛅' : '☁️';
+  if (/sunny|clear|fair/.test(t)) return isDay ? '☀️' : '🌙';
+  return isDay ? '🌤️' : '🌙';
+}
+const WMO = {0:'Clear',1:'Mostly clear',2:'Partly cloudy',3:'Overcast',45:'Fog',48:'Freezing fog',51:'Light drizzle',53:'Drizzle',55:'Heavy drizzle',
+  56:'Freezing drizzle',57:'Freezing drizzle',61:'Light rain',63:'Rain',65:'Heavy rain',66:'Freezing rain',67:'Freezing rain',71:'Light snow',73:'Snow',
+  75:'Heavy snow',77:'Snow grains',80:'Rain showers',81:'Rain showers',82:'Heavy showers',85:'Snow showers',86:'Snow showers',95:'Thunderstorm',96:'Thunderstorm with hail',99:'Thunderstorm with hail'};
+const wmoText = c => WMO[c] || '—';
+
+function fmtTime(iso, tz, opts) {
+  try { return new Intl.DateTimeFormat('en-US', { timeZone: tz || undefined, ...opts }).format(new Date(iso)); }
+  catch { return new Intl.DateTimeFormat('en-US', opts).format(new Date(iso)); }
+}
+// Open-Meteo local times come without an offset ("2026-12-15T07:21"): format the clock part only.
+function fmtLocalClock(s) {
+  if (!s) return '—';
+  const [h, m] = s.slice(11, 16).split(':').map(Number);
+  return ((h % 12) || 12) + ':' + String(m).padStart(2, '0') + (h < 12 ? ' AM' : ' PM');
+}
+function ago(d) {
+  const s = Math.max(0, (Date.now() - d.getTime()) / 1000);
+  if (s < 60) return 'just now';
+  if (s < 3600) return Math.round(s / 60) + ' min ago';
+  return Math.round(s / 3600) + ' hr ago';
+}
+function aqiLabel(a) {
+  if (a == null) return '';
+  if (a <= 50) return 'Good'; if (a <= 100) return 'Moderate'; if (a <= 150) return 'Unhealthy for sensitive groups';
+  if (a <= 200) return 'Unhealthy'; if (a <= 300) return 'Very unhealthy'; return 'Hazardous';
+}
+function uvLabel(u) {
+  if (u == null) return '';
+  if (u < 3) return 'Low'; if (u < 6) return 'Moderate'; if (u < 8) return 'High'; if (u < 11) return 'Very high'; return 'Extreme';
+}
+
+// ── data: NWS first, Open-Meteo for extras and fallback ──
+async function loadNWS(lat, lon) {
+  const pt = await getJSON(`${NWS}/points/${lat.toFixed(4)},${lon.toFixed(4)}`, true);
+  const p = pt.properties;
+  const [fc, hr, st, al] = await Promise.allSettled([
+    getJSON(p.forecast, true), getJSON(p.forecastHourly, true),
+    getJSON(p.observationStations, true), getJSON(`${NWS}/alerts/active?point=${lat.toFixed(4)},${lon.toFixed(4)}`, true)
+  ]);
+  // Latest observation: try the nearest few stations until one reports a temperature.
+  let obs = null, station = null;
+  if (st.status === 'fulfilled') {
+    for (const f of (st.value.features || []).slice(0, 3)) {
+      try {
+        const o = await getJSON(`${f.id}/observations/latest`, true);
+        if (val(o.properties.temperature) != null) { obs = o.properties; station = f.properties; break; }
+      } catch {}
+    }
+  }
+  const rl = p.relativeLocation && p.relativeLocation.properties;
+  return {
+    tz: p.timeZone, radar: p.radarStation, office: p.gridId, gridX: p.gridX, gridY: p.gridY,
+    place: rl ? `${rl.city}, ${rl.state}` : null,
+    daily: fc.status === 'fulfilled' ? fc.value.properties.periods : null,
+    hourly: hr.status === 'fulfilled' ? hr.value.properties.periods : null,
+    alerts: al.status === 'fulfilled' ? (al.value.features || []).map(f => f.properties) : [],
+    obs, station
+  };
+}
+
+async function loadOM(lat, lon) {
+  const u = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
+    `&current=temperature_2m,apparent_temperature,relative_humidity_2m,dew_point_2m,weather_code,is_day,wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl,visibility,uv_index` +
+    `&hourly=temperature_2m,precipitation_probability,weather_code,is_day` +
+    `&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_probability_max` +
+    `&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&forecast_days=7`;
+  const [wx, aq] = await Promise.allSettled([
+    getJSON(u),
+    getJSON(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=us_aqi`)
+  ]);
+  return { wx: wx.status === 'fulfilled' ? wx.value : null, aqi: aq.status === 'fulfilled' ? aq.value.current?.us_aqi : null };
+}
+
+function buildModel(n, om) {
+  const m = { source: n ? 'NWS' : 'Open-Meteo', tz: n?.tz || om?.wx?.timezone, place: n?.place, alerts: n?.alerts || [], radar: n?.radar };
+  const oc = om?.wx?.current, od = om?.wx?.daily;
+
+  // Current conditions — NWS station observation preferred
+  const o = n?.obs;
+  if (o) {
+    const tF = cToF(val(o.temperature));
+    const feels = cToF(val(o.heatIndex) ?? val(o.windChill)) ?? oc?.apparent_temperature ?? tF;
+    m.now = {
+      temp: tF, feels, text: o.textDescription || (oc ? wmoText(oc.weather_code) : ''),
+      isDay: oc ? !!oc.is_day : true,
+      humidity: val(o.relativeHumidity) ?? oc?.relative_humidity_2m,
+      dew: cToF(val(o.dewpoint)) ?? oc?.dew_point_2m,
+      wind: kmhToMph(val(o.windSpeed)) ?? oc?.wind_speed_10m,
+      gust: kmhToMph(val(o.windGust)),
+      dir: val(o.windDirection) ?? oc?.wind_direction_10m,
+      pressure: paToInHg(val(o.barometricPressure) ?? val(o.seaLevelPressure)) ?? (oc ? oc.pressure_msl * 0.02953 : null),
+      vis: mToMi(val(o.visibility)) ?? mToMi(oc?.visibility),
+      time: new Date(o.timestamp), station: n.station ? `${n.station.name} (${n.station.stationIdentifier})` : null
+    };
+  } else if (oc) {
+    m.now = { temp: oc.temperature_2m, feels: oc.apparent_temperature, text: wmoText(oc.weather_code), isDay: !!oc.is_day,
+      humidity: oc.relative_humidity_2m, dew: oc.dew_point_2m, wind: oc.wind_speed_10m, gust: oc.wind_gusts_10m,
+      dir: oc.wind_direction_10m, pressure: oc.pressure_msl * 0.02953, vis: mToMi(oc.visibility), time: new Date(), station: 'Open-Meteo model' };
+  }
+  m.uv = oc?.uv_index; m.uvMax = od?.uv_index_max?.[0]; m.aqi = om?.aqi;
+  m.sunrise = od?.sunrise?.[0]; m.sunset = od?.sunset?.[0];
+
+  // Hourly
+  const now = Date.now();
+  if (n?.hourly) {
+    m.hourly = n.hourly.filter(h => new Date(h.endTime).getTime() > now).slice(0, 24).map(h => ({
+      time: h.startTime, temp: h.temperature, pop: val(h.probabilityOfPrecipitation), text: h.shortForecast, isDay: h.isDaytime }));
+  } else if (om?.wx?.hourly) {
+    const H = om.wx.hourly, out = [];
+    const nowLocal = (om.wx.current?.time || '').slice(0, 13);
+    for (let i = 0; i < H.time.length && out.length < 24; i++) {
+      if (H.time[i].slice(0, 13) < nowLocal) continue;
+      out.push({ time: H.time[i], local: true, temp: H.temperature_2m[i], pop: H.precipitation_probability[i], text: wmoText(H.weather_code[i]), isDay: !!H.is_day[i] });
+    }
+    m.hourly = out;
+  }
+
+  // Daily (pair NWS day + night periods)
+  if (n?.daily) {
+    const days = []; const P = n.daily;
+    for (let i = 0; i < P.length; i++) {
+      const a = P[i];
+      if (a.isDaytime) {
+        const b = P[i + 1] && !P[i + 1].isDaytime ? P[i + 1] : null;
+        days.push({ name: i === 0 ? 'Today' : a.name.replace(/ Night$/, ''), hi: a.temperature, lo: b?.temperature ?? null,
+          text: a.shortForecast, pop: Math.max(val(a.probabilityOfPrecipitation) || 0, val(b?.probabilityOfPrecipitation) || 0),
+          dayTxt: a.detailedForecast, nightName: b?.name, nightTxt: b?.detailedForecast, isDay: true });
+        if (b) i++;
+      } else {
+        days.push({ name: 'Tonight', hi: null, lo: a.temperature, text: a.shortForecast, pop: val(a.probabilityOfPrecipitation) || 0,
+          nightName: a.name, nightTxt: a.detailedForecast, isDay: false });
+      }
+    }
+    m.daily = days.slice(0, 7);
+    m.todayText = P[0] ? `<b>${esc(P[0].name)}:</b> ${esc(P[0].detailedForecast)}` + (P[1] ? `<br><b>${esc(P[1].name)}:</b> ${esc(P[1].detailedForecast)}` : '') : '';
+  } else if (od) {
+    m.daily = od.time.map((t, i) => ({
+      name: i === 0 ? 'Today' : new Date(t + 'T12:00').toLocaleDateString('en-US', { weekday: 'long' }),
+      hi: od.temperature_2m_max[i], lo: od.temperature_2m_min[i], text: wmoText(od.weather_code[i]),
+      pop: od.precipitation_probability_max[i], dayTxt: wmoText(od.weather_code[i]), isDay: true }));
+    m.todayText = '';
+  }
+  // Today's high / low for the hero
+  if (m.daily?.length) {
+    const d0 = m.daily[0];
+    m.hi = d0.hi; m.lo = d0.lo ?? m.daily[1]?.lo;
+    if (d0.hi == null && od) m.hi = od.temperature_2m_max[0];
+  }
+  return m;
+}
+
+// ── render ──
+function renderPlaces() {
+  $('places').innerHTML = places.map((p, i) =>
+    `<button class="chip ${current && Math.abs(p.lat - current.lat) < 1e-3 && Math.abs(p.lon - current.lon) < 1e-3 ? 'on' : ''}" data-i="${i}">
+      <i class="ti ti-map-pin"></i>${esc(p.name)}${places.length > 1 ? `<span class="x" data-del="${i}" title="Remove">×</span>` : ''}</button>`).join('') +
+    (current?.gps ? `<span class="chip on"><i class="ti ti-current-location"></i>${esc(current.name || 'My location')}</span>` : '');
+}
+
+function tile(icon, label, v, s) {
+  return `<div class="tile"><div class="label"><i class="ti ${icon}"></i>${label}</div><div class="v">${v}</div><div class="s">${s || '&nbsp;'}</div></div>`;
+}
+
+function render(m) {
+  const n = m.now || {};
+  const tz = m.tz;
+  $('placeName').textContent = current.gps ? (m.place || 'My location') : (current.name || m.place || '');
+  if (current.gps && m.place) { current.name = m.place; renderPlaces(); }
+  $('obsLine').textContent = n.time ? `Observed ${ago(n.time)}${n.station ? ' · ' + n.station : ''}` : '';
+  $('nowIcon').textContent = iconFromText(n.text, n.isDay);
+  $('nowTemp').textContent = n.temp != null ? r(n.temp) + '°' : '—°';
+  $('nowCond').textContent = n.text || '';
+  $('nowHiLo').textContent = [m.hi != null ? 'H ' + r(m.hi) + '°' : null, m.lo != null ? 'L ' + r(m.lo) + '°' : null,
+    n.feels != null ? 'Feels like ' + r(n.feels) + '°' : null].filter(Boolean).join('  ·  ');
+  $('todayText').innerHTML = m.todayText || '';
+  $('todayText').style.display = m.todayText ? '' : 'none';
+
+  $('details').innerHTML = [
+    tile('ti-wind', 'Wind', n.wind != null ? `${r(n.wind)} <span style="font-size:12px">mph</span>` : '—',
+      [compass(n.dir), n.gust ? `gusts ${r(n.gust)}` : ''].filter(Boolean).join(' · ')),
+    tile('ti-droplet', 'Humidity', n.humidity != null ? r(n.humidity) + '%' : '—', n.dew != null ? `Dew point ${r(n.dew)}°` : ''),
+    tile('ti-gauge', 'Pressure', n.pressure != null ? n.pressure.toFixed(2) : '—', 'inHg'),
+    tile('ti-eye', 'Visibility', n.vis != null ? `${n.vis >= 9.95 ? '10+' : n.vis.toFixed(1)} <span style="font-size:12px">mi</span>` : '—', ''),
+    tile('ti-sun-high', 'UV index', m.uv != null ? r(m.uv) : '—', m.uvMax != null ? `${uvLabel(m.uvMax)} · max ${r(m.uvMax)} today` : ''),
+    tile('ti-leaf', 'Air quality', m.aqi != null ? r(m.aqi) : '—', m.aqi != null ? aqiLabel(m.aqi) + ' (US AQI)' : 'Unavailable'),
+    tile('ti-sunrise', 'Sunrise', fmtLocalClock(m.sunrise), ''),
+    tile('ti-sunset', 'Sunset', fmtLocalClock(m.sunset), '')
+  ].join('');
+
+  // alerts
+  $('alerts').innerHTML = (m.alerts || []).map(a => {
+    const sev = /extreme|severe/i.test(a.severity) ? 'high' : /moderate/i.test(a.severity) ? 'mid' : 'low';
+    const exp = a.ends || a.expires;
+    return `<details class="alert sev-${sev}"><summary><i class="ti ti-alert-triangle" style="font-size:18px;margin-top:1px;"></i><div>
+      <div class="ev">${esc(a.event)}${exp ? ` <span class="muted" style="font-weight:400;font-size:12px;">until ${esc(fmtTime(exp, tz, { weekday: 'short', hour: 'numeric', minute: '2-digit' }))}</span>` : ''}</div>
+      <div class="hl">${esc(a.headline || '')}</div></div></summary>
+      <pre>${esc(a.description || '')}${a.instruction ? '\n\n' + esc(a.instruction) : ''}</pre></details>`;
+  }).join('');
+
+  // hourly
+  $('hourly').innerHTML = (m.hourly || []).map((h, i) => `<div class="hr">
+      <div class="t">${i === 0 ? 'Now' : h.local ? fmtLocalClock(h.time).replace(':00', '') : fmtTime(h.time, tz, { hour: 'numeric' })}</div>
+      <div class="i">${iconFromText(h.text, h.isDay)}</div>
+      <div class="d">${r(h.temp)}°</div>
+      <div class="p">${h.pop >= 10 ? '💧' + h.pop + '%' : ''}</div></div>`).join('') || '<span class="muted">Hourly forecast unavailable.</span>';
+
+  // daily
+  const D = m.daily || [];
+  const all = D.flatMap(d => [d.hi, d.lo]).filter(v => v != null);
+  const mn = Math.min(...all), mx = Math.max(...all), span = Math.max(1, mx - mn);
+  $('daily').innerHTML = D.map(d => {
+    const lo = d.lo ?? d.hi, hi = d.hi ?? d.lo;
+    const left = ((lo - mn) / span) * 100, width = Math.max(4, ((hi - lo) / span) * 100);
+    return `<details class="day"><summary>
+      <span class="n"><span class="full">${esc(d.name)}</span><span class="short">${esc(d.name.length > 5 ? d.name.slice(0, 3) : d.name)}</span></span><span class="i">${iconFromText(d.text, d.isDay)}</span>
+      <span class="p">${d.pop >= 10 ? d.pop + '%' : ''}</span>
+      <span class="lo">${d.lo != null ? r(d.lo) + '°' : ''}</span>
+      <span class="bar"><span style="left:${left}%;width:${width}%"></span></span>
+      <span class="hi">${d.hi != null ? r(d.hi) + '°' : ''}</span></summary>
+      <div class="txt">${d.dayTxt ? `<b>Day:</b> ${esc(d.dayTxt)}<br>` : ''}${d.nightTxt ? `<b>${esc(d.nightName || 'Night')}:</b> ${esc(d.nightTxt)}` : ''}</div></details>`;
+  }).join('') || '<span class="muted">Forecast unavailable.</span>';
+
+  // radar
+  if (m.radar) {
+    $('radarId').textContent = '· ' + m.radar;
+    $('radarImg').style.display = '';
+    $('radarImg').src = `https://radar.weather.gov/ridge/standard/${m.radar}_loop.gif?t=${Date.now()}`;
+    $('radarLink').innerHTML = `<a href="https://radar.weather.gov/station/${m.radar.toLowerCase()}/standard" target="_blank" rel="noopener">Open interactive NWS radar ↗</a>`;
+  } else {
+    $('radarId').textContent = '';
+    $('radarImg').style.display = 'none';
+    $('radarLink').textContent = 'NWS radar covers US locations only.';
+  }
+}
+
+function setStatus(text, stale) {
+  $('statusText').textContent = text;
+  $('dot').classList.toggle('stale', !!stale);
+}
+function tickStatus() {
+  if (lastUpdated) setStatus(`Live · updated ${ago(lastUpdated)} · refreshes every 5 min`, Date.now() - lastUpdated > REFRESH_MS * 2);
+}
+
+async function refresh() {
+  if (loading || !current) return;
+  loading = true;
+  $('refIcon').classList.add('spin');
+  try {
+    const { lat, lon } = current;
+    const [n, om] = await Promise.all([loadNWS(lat, lon).catch(() => null), loadOM(lat, lon).catch(() => null)]);
+    if (!n && !om?.wx) throw new Error('No weather source answered.');
+    render(buildModel(n, om));
+    lastUpdated = new Date();
+    tickStatus();
+    if (!n) setStatus(`Updated ${ago(lastUpdated)} · NWS unavailable here, showing Open-Meteo`, false);
+  } catch (e) {
+    setStatus('Couldn’t reach the weather services. Retrying in 5 min.', true);
+    console.warn('[weather]', e);
+  } finally {
+    loading = false;
+    $('refIcon').classList.remove('spin');
+  }
+}
+
+function selectPlace(p) {
+  current = p; store.set('current', p.gps ? places[0] : p);
+  renderPlaces(); refresh();
+}
+
+// ── events ──
+$('places').addEventListener('click', e => {
+  const del = e.target.closest('[data-del]');
+  if (del) {
+    e.stopPropagation();
+    const i = +del.dataset.del; const removed = places.splice(i, 1)[0];
+    store.set('places', places);
+    if (removed && current && removed.lat === current.lat && removed.lon === current.lon) selectPlace(places[0]); else renderPlaces();
+    return;
+  }
+  const c = e.target.closest('[data-i]');
+  if (c) selectPlace(places[+c.dataset.i]);
+});
+
+let searchT = null, lastResults = [];
+$('q').addEventListener('input', () => {
+  clearTimeout(searchT);
+  const q = $('q').value.trim();
+  if (q.length < 2) { $('results').classList.remove('on'); return; }
+  searchT = setTimeout(async () => {
+    try {
+      const name = q.split(',')[0].trim(), hint = (q.split(',')[1] || '').trim().toLowerCase();
+      const d = await getJSON(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=8&language=en&format=json`);
+      lastResults = (d.results || []).filter(x => !hint || (x.admin1 || '').toLowerCase().startsWith(hint) || (x.country_code || '').toLowerCase() === hint || stateAbbr(x.admin1) === hint);
+      $('results').innerHTML = lastResults.length ? lastResults.map((x, i) =>
+        `<button data-r="${i}">${esc(x.name)}<small>${esc([x.admin2, x.admin1, x.country].filter(Boolean).join(', '))}</small></button>`).join('')
+        : '<button disabled>No matches</button>';
+      $('results').classList.add('on');
+    } catch { $('results').innerHTML = '<button disabled>Search unavailable</button>'; $('results').classList.add('on'); }
+  }, 300);
+});
+$('results').addEventListener('click', e => {
+  const b = e.target.closest('[data-r]'); if (!b) return;
+  const x = lastResults[+b.dataset.r];
+  const st = x.country_code === 'US' ? (stateAbbr(x.admin1) || '').toUpperCase() : x.country_code;
+  const p = { name: `${x.name}${st ? ', ' + st : ''}`, lat: +x.latitude.toFixed(4), lon: +x.longitude.toFixed(4) };
+  if (!places.some(q => Math.abs(q.lat - p.lat) < 1e-3 && Math.abs(q.lon - p.lon) < 1e-3)) { places.push(p); store.set('places', places); }
+  $('q').value = ''; $('results').classList.remove('on');
+  selectPlace(p);
+});
+document.addEventListener('click', e => { if (!e.target.closest('.search')) $('results').classList.remove('on'); });
+
+$('locBtn').addEventListener('click', () => {
+  if (!navigator.geolocation) return setStatus('Location isn’t available in this browser.', true);
+  setStatus('Finding your location…');
+  navigator.geolocation.getCurrentPosition(
+    pos => selectPlace({ gps: true, name: 'My location', lat: +pos.coords.latitude.toFixed(4), lon: +pos.coords.longitude.toFixed(4) }),
+    () => setStatus('Location permission was denied. Pick or add a place instead.', true),
+    { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 });
+});
+$('refBtn').addEventListener('click', refresh);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && (!lastUpdated || Date.now() - lastUpdated > 60000)) refresh();
+});
+
+const STATES = {alabama:'al',alaska:'ak',arizona:'az',arkansas:'ar',california:'ca',colorado:'co',connecticut:'ct',delaware:'de',florida:'fl',georgia:'ga',
+  hawaii:'hi',idaho:'id',illinois:'il',indiana:'in',iowa:'ia',kansas:'ks',kentucky:'ky',louisiana:'la',maine:'me',maryland:'md',massachusetts:'ma',
+  michigan:'mi',minnesota:'mn',mississippi:'ms',missouri:'mo',montana:'mt',nebraska:'ne',nevada:'nv','new hampshire':'nh','new jersey':'nj',
+  'new mexico':'nm','new york':'ny','north carolina':'nc','north dakota':'nd',ohio:'oh',oklahoma:'ok',oregon:'or',pennsylvania:'pa','rhode island':'ri',
+  'south carolina':'sc','south dakota':'sd',tennessee:'tn',texas:'tx',utah:'ut',vermont:'vt',virginia:'va',washington:'wa','west virginia':'wv',
+  wisconsin:'wi',wyoming:'wy','district of columbia':'dc'};
+function stateAbbr(s) { return STATES[(s || '').toLowerCase()] || ''; }
+
+// ── go ──
+renderPlaces();
+refresh();
+timer = setInterval(() => { if (document.visibilityState === 'visible') refresh(); }, REFRESH_MS);
+setInterval(tickStatus, 30000);
+})();
+</script>
+</body>
+</html>
